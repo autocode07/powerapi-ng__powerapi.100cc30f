@@ -1,0 +1,41 @@
+# PowerAPI CircleCI 2.0 configuration file
+version: 2
+jobs:
+  build:
+    docker:
+      # Language image for build and unit tests
+      - image: circleci/python:3.7
+
+      # Service image for integration tests
+      - image: circleci/mongo:4.0
+
+    working_directory: ~/repo
+
+    steps:
+      - checkout
+
+      # Download and cache dependencies
+      - restore_cache:
+          keys:
+            - v1-dependencies-{{ checksum "setup.cfg" }}
+            # fallback to using the latest cache if no exact match is found
+            - v1-dependencies-
+
+      - run:
+          name: install dependencies
+          command: |
+            python3 -m venv venv
+            . venv/bin/activate
+            pip install -e ".[mongodb]"
+
+      - save_cache:
+          paths:
+            - ./venv
+          key: v1-dependencies-{{ checksum "setup.cfg" }}
+
+      # Run unit and integration tests
+      - run:
+          name: run tests
+          command: |
+            . venv/bin/activate
+            python setup.py test
